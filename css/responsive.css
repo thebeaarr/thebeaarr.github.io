@@ -1,0 +1,30 @@
+/* Tablet and mobile adjustments. */
+
+/* Touch devices get a quick-command bar (no Tab key, typing is slower). */
+@media (pointer: coarse), (max-width: 640px) {
+  .quickbar { display: flex; }
+}
+
+@media (max-width: 640px) {
+  :root { --fs: 13px; }
+
+  .term-body { padding: 12px 12px 16px; }
+
+  /* 16px prevents iOS from zooming into the input on focus. */
+  .cmd-input { font-size: 16px; }
+  .prompt-line { flex-wrap: wrap; }
+
+  .intro, .about { flex-direction: column; gap: 14px; }
+  .photo { width: 112px; }
+
+  .help-grid, .project-list { grid-template-columns: 1fr; gap: 0; }
+  .help-grid .help-desc, .project-list > :nth-child(2n) { padding-left: 2ch; margin-bottom: 6px; color: var(--muted); }
+
+  .out-fields { grid-template-columns: 1fr; gap: 0; }
+  .out-fields dd { padding-left: 2ch; margin-bottom: 6px; }
+
+  .gh-profile { grid-template-columns: 1fr; }
+  .gh-profile > * { grid-column: 1 !important; grid-row: auto !important; }
+
+  .quickbar { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+}

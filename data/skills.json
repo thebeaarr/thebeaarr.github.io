@@ -1,0 +1,10 @@
+{
+  "categories": [
+    { "name": "languages", "items": ["C", "C++", "Go", "Java", "Python", "JavaScript", "Shell", "x86 Assembly"] },
+    { "name": "networking", "items": ["GNS3", "pfSense", "netfilter", "FRRouting", "VXLAN", "BGP EVPN (learning)", "network segmentation"] },
+    { "name": "infrastructure", "items": ["Docker", "Docker Compose", "Nginx", "MariaDB", "Redis", "TLS"] },
+    { "name": "backend & web", "items": ["Gin (Go)", "Express", "MongoDB", "FastAPI", "SQLite", "React", "Vite", "MQTT (Eclipse Paho)", "Maven"] },
+    { "name": "security", "items": ["Hack The Box", "cryptography basics", "firewall design"] },
+    { "name": "other", "items": ["algorithms (Codeforces)", "linear regression from scratch", "blockchain basics"] }
+  ]
+}
