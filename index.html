@@ -2,33 +2,27 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Mohamed Lakhdar — Terminal Portfolio</title>
-  <meta name="description" content="Mohamed Lakhdar's developer portfolio — an interactive terminal. Explore projects, GitHub repositories, experience and contact details by typing commands." />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mohamed Lakhdar — Systems &amp; Network Engineering</title>
+  <meta name="description" content="Mohamed Lakhdar — software engineering student at 1337 (42 Network) focused on systems programming, networking and backend development." />
   <meta name="author" content="Mohamed Lakhdar" />
-  <meta name="theme-color" content="#0b0e11" />
-  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#0b1120" />
   <link rel="canonical" href="https://lakhdar.me/" />
 
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://lakhdar.me/" />
-  <meta property="og:title" content="Mohamed Lakhdar — Terminal Portfolio" />
-  <meta property="og:description" content="An interactive terminal portfolio. Type `help` to explore projects, repositories and contact details." />
+  <meta property="og:title" content="Mohamed Lakhdar — Systems &amp; Network Engineering" />
+  <meta property="og:description" content="Software engineering student at 1337 building network labs, low-level systems and backends." />
+  <meta property="og:image" content="https://lakhdar.me/assets/images/profile.jpg" />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:creator" content="@rigbylhacker" />
-  <meta property="og:image" content="https://lakhdar.me/assets/images/profile.jpg" />
-  <meta name="twitter:title" content="Mohamed Lakhdar — Terminal Portfolio" />
-  <meta name="twitter:description" content="An interactive terminal portfolio. Type `help` to explore." />
 
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0e11'/%3E%3Cpath d='M8 11l6 5-6 5' stroke='%237ee787' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M16 22h8' stroke='%237ee787' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1120'/%3E%3Ctext x='16' y='22' font-family='Arial,sans-serif' font-size='16' font-weight='700' fill='%235eead4' text-anchor='middle'%3EML%3C/text%3E%3C/svg%3E" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,600;0,700;1,400&display=swap" />
-
-  <link rel="stylesheet" href="css/main.css" />
-  <link rel="stylesheet" href="css/terminal.css" />
-  <link rel="stylesheet" href="css/responsive.css" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
+  <link rel="stylesheet" href="css/style.css" />
 
   <script type="application/ld+json">
   {
@@ -36,6 +30,8 @@
     "@type": "Person",
     "name": "Mohamed Lakhdar",
     "url": "https://lakhdar.me/",
+    "jobTitle": "Software Engineering Student",
+    "alumniOf": ["1337 (42 Network)", "Faculté des Sciences Semlalia (FSSM), Cadi Ayyad University"],
     "sameAs": [
       "https://github.com/l4khd4r",
       "https://github.com/thebeaarr",
@@ -44,60 +40,234 @@
     ]
   }
   </script>
-  <script type="module" src="js/main.js"></script>
+  <script src="js/main.js" defer></script>
 </head>
 <body>
-  <a class="skip-link" href="#cmd-input">Skip to command input</a>
+  <a class="skip-link" href="#content">Skip to content</a>
 
-  <main class="desktop">
-    <section class="window" id="terminal" aria-label="Interactive terminal portfolio">
-      <div class="term-body" id="term-body">
-        <div class="output" id="output" role="log" aria-live="polite" aria-label="Terminal output"></div>
+  <div class="layout">
+    <!-- ───────────── Sidebar ───────────── -->
+    <header class="sidebar">
+      <div>
+        <img class="avatar" src="assets/images/profile.jpg" alt="Portrait of Mohamed Lakhdar" width="160" height="160" />
+        <h1 class="name"><a href="/">Mohamed Lakhdar</a></h1>
+        <p class="role">Systems &amp; Network Engineering Student</p>
+        <p class="pitch">I build network labs, low-level software and backends, and write up what I learn.</p>
 
-        <form class="prompt-line" id="prompt-form" autocomplete="off" role="search" aria-label="Command">
-          <span class="prompt" id="prompt" aria-hidden="true">visitor@lakhdar.me:~$</span>
-          <input
-            class="cmd-input"
-            id="cmd-input"
-            type="text"
-            name="command"
-            aria-label="Type a command, for example help"
-            autocapitalize="off"
-            autocorrect="off"
-            autocomplete="off"
-            spellcheck="false"
-            enterkeyhint="go"
-            disabled
-          />
-        </form>
-
-        <noscript>
-          <div class="noscript">
-            <h1>Mohamed Lakhdar</h1>
-            <p>Student at 1337. Building, learning, and documenting along the way.</p>
-            <p>This portfolio is an interactive terminal and needs JavaScript. Meanwhile:</p>
-            <ul>
-              <li><a href="https://github.com/l4khd4r">github.com/l4khd4r</a></li>
-              <li><a href="https://github.com/thebeaarr">github.com/thebeaarr</a></li>
-              <li><a href="https://linkedin.com/in/thebearrrr/">LinkedIn</a></li>
-              <li><a href="https://x.com/rigbylhacker">x.com/rigbylhacker</a></li>
-              <li><a href="assets/resume/resume.pdf">Resume (PDF)</a></li>
-              <li><a href="writing/gns3-pfsense-firewall-lab.html">pfSense Firewall Lab (GNS3 + Docker) — write-up</a></li>
-            </ul>
-          </div>
-        </noscript>
+        <nav class="nav" aria-label="Sections">
+          <ul>
+            <li><a href="#about"><span class="nav-line"></span>About</a></li>
+            <li><a href="#projects"><span class="nav-line"></span>Projects</a></li>
+            <li><a href="#skills"><span class="nav-line"></span>Skills</a></li>
+            <li><a href="#education"><span class="nav-line"></span>Education</a></li>
+            <li><a href="#writing"><span class="nav-line"></span>Writing</a></li>
+            <li><a href="#contact"><span class="nav-line"></span>Contact</a></li>
+          </ul>
+        </nav>
       </div>
 
-      <nav class="quickbar" aria-label="Quick commands">
-        <button type="button" class="cmd-link chip" data-cmd="help">help</button>
-        <button type="button" class="cmd-link chip" data-cmd="about">about</button>
-        <button type="button" class="cmd-link chip" data-cmd="projects">projects</button>
-        <button type="button" class="cmd-link chip" data-cmd="repos">repos</button>
-        <button type="button" class="cmd-link chip" data-cmd="experience">experience</button>
-        <button type="button" class="cmd-link chip" data-cmd="contact">contact</button>
-        <button type="button" class="cmd-link chip" data-cmd="clear">clear</button>
-      </nav>
-    </section>
-  </main>
+      <div class="sidebar-foot">
+        <a class="btn btn-primary" href="assets/resume/resume.pdf" download="Mohamed-Lakhdar-CV.pdf">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 21h14"/></svg>
+          Download résumé
+        </a>
+        <ul class="socials" aria-label="Social links">
+          <li><a href="https://github.com/l4khd4r" target="_blank" rel="noopener" aria-label="GitHub (l4khd4r)" title="GitHub · l4khd4r">
+            <svg viewBox="0 0 24 24" class="fill" aria-hidden="true"><path d="M12 .5C5.7.5.5 5.7.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.3 1.2a11.5 11.5 0 016 0C17.3 4.6 18.3 5 18.3 5c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.5 11.5 0 0023.5 12C23.5 5.7 18.3.5 12 .5z"/></svg>
+          </a></li>
+          <li><a href="https://linkedin.com/in/thebearrrr/" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn">
+            <svg viewBox="0 0 24 24" class="fill" aria-hidden="true"><path d="M20.4 20.5h-3.6v-5.6c0-1.3 0-3-1.8-3s-2.1 1.4-2.1 2.9v5.7H9.3V9h3.4v1.6h.1c.5-.9 1.6-1.8 3.4-1.8 3.6 0 4.3 2.4 4.3 5.5v6.2zM5.3 7.4a2.1 2.1 0 110-4.2 2.1 2.1 0 010 4.2zM7.1 20.5H3.5V9h3.6v11.5zM22.2 0H1.8C.8 0 0 .8 0 1.7v20.6c0 .9.8 1.7 1.8 1.7h20.4c1 0 1.8-.8 1.8-1.7V1.7C24 .8 23.2 0 22.2 0z"/></svg>
+          </a></li>
+          <li><a href="https://x.com/rigbylhacker" target="_blank" rel="noopener" aria-label="X (Twitter)" title="X · @rigbylhacker">
+            <svg viewBox="0 0 24 24" class="fill" aria-hidden="true"><path d="M18.2 2.2h3.4l-7.4 8.5L23 21.8h-6.8l-5.3-7-6.1 7H1.4l7.9-9.1L1 2.2h7l4.8 6.4 5.4-6.4zm-1.2 17.6h1.9L7.1 4.1H5.1l11.9 15.7z"/></svg>
+          </a></li>
+          <li><a href="mailto:mohamedlakhdar.sec@gmail.com" aria-label="Email" title="mohamedlakhdar.sec@gmail.com">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+          </a></li>
+        </ul>
+      </div>
+    </header>
+
+    <!-- ───────────── Content ───────────── -->
+    <main id="content" class="content">
+
+      <section id="about" class="section" aria-labelledby="about-h">
+        <h2 id="about-h" class="section-title">About</h2>
+        <p>
+          I'm a software engineering student at <strong>1337</strong>, part of the <strong>42 Network</strong>,
+          where learning is project-based and peer-reviewed. Most of my work sits close to the system and the
+          network: C and C++ from the 42 curriculum, a raycasting engine, x86 assembly, and network labs built
+          with <strong>GNS3</strong>, <strong>Docker</strong>, <strong>pfSense</strong> and <strong>FRRouting</strong>.
+        </p>
+        <p>
+          On the application side I build backends and small full-stack apps: a Discord-like chat with a Go
+          backend, a Java MQTT client, an Express/MongoDB + React task app and a FastAPI hackathon project.
+          I also contributed to <strong>Guild Chat</strong>, a team-built real-time chat platform.
+        </p>
+        <p>
+          I document what I learn as I go: lab write-ups, notes and project breakdowns. I'm currently looking
+          for <strong>internship opportunities</strong> in infrastructure, networking or backend engineering.
+        </p>
+      </section>
+
+      <section id="projects" class="section" aria-labelledby="projects-h">
+        <h2 id="projects-h" class="section-title">Featured projects</h2>
+
+        <ol class="cards">
+          <li class="card card-feature">
+            <a class="card-media" href="writing/gns3-pfsense-firewall-lab.html">
+              <img src="https://raw.githubusercontent.com/thebeaarr/gns3-pfsense-firewall-lab/main/docs/topology_summary.png" alt="Topology of the pfSense firewall lab" />
+            </a>
+            <div class="card-body">
+              <h3 class="card-title"><a href="writing/gns3-pfsense-firewall-lab.html">pfSense Firewall Lab<span class="arrow" aria-hidden="true">↗</span></a></h3>
+              <p>A segmented network (WAN / DMZ / Admin / Internal) built in GNS3, with pfSense as the gateway and
+                Docker containers running DNS, web, mail and FTP services. Covers NAT, firewall rules and controlled service exposure.</p>
+              <ul class="tags"><li>pfSense</li><li>GNS3</li><li>Docker</li><li>NAT</li><li>Firewalling</li></ul>
+              <p class="links">
+                <a href="writing/gns3-pfsense-firewall-lab.html">Write-up</a>
+                <a href="https://github.com/thebeaarr/gns3-pfsense-firewall-lab" target="_blank" rel="noopener">Source</a>
+              </p>
+            </div>
+          </li>
+
+          <li class="card">
+            <div class="card-body">
+              <p class="eyebrow">Networking · in progress</p>
+              <h3 class="card-title"><a href="https://github.com/l4khd4r/badass" target="_blank" rel="noopener">BADASS: BGP EVPN data center<span class="arrow" aria-hidden="true">↗</span></a></h3>
+              <p>A network simulation in GNS3 + Docker that grows from basic FRRouting images to a VXLAN overlay
+                and then a small data center running BGP EVPN with a route reflector over an OSPF underlay.</p>
+              <ul class="tags"><li>FRRouting</li><li>VXLAN</li><li>BGP EVPN</li><li>OSPF</li><li>GNS3</li></ul>
+            </div>
+          </li>
+
+          <li class="card">
+            <div class="card-body">
+              <p class="eyebrow">Team project · contributor</p>
+              <h3 class="card-title"><a href="https://github.com/thebeaarr/guild-chat.tech" target="_blank" rel="noopener">Guild Chat<span class="arrow" aria-hidden="true">↗</span></a></h3>
+              <p>A real-time Discord/Slack-style chat platform built by a team: React, Spring Boot and Node.js services
+                talking over WebSockets and gRPC, with PostgreSQL, MongoDB, monitoring, a WAF and CI/CD.</p>
+              <ul class="tags"><li>React</li><li>Spring Boot</li><li>WebSockets</li><li>gRPC</li><li>Docker</li></ul>
+            </div>
+          </li>
+
+          <li class="card">
+            <div class="card-body">
+              <p class="eyebrow">Infrastructure</p>
+              <h3 class="card-title"><a href="https://github.com/l4khd4r/Inception" target="_blank" rel="noopener">Inception<span class="arrow" aria-hidden="true">↗</span></a></h3>
+              <p>A production-style web stack built with Docker Compose: every service (Nginx with TLS 1.2/1.3, WordPress +
+                PHP-FPM, MariaDB, Redis, FTP) runs in its own Debian container on an isolated network with persistent volumes.</p>
+              <ul class="tags"><li>Docker Compose</li><li>Nginx</li><li>TLS</li><li>MariaDB</li><li>Redis</li></ul>
+            </div>
+          </li>
+
+          <li class="card">
+            <div class="card-body">
+              <p class="eyebrow">Systems · C++98</p>
+              <h3 class="card-title"><a href="https://github.com/thebeaarr/FT_IRC" target="_blank" rel="noopener">ft_irc<span class="arrow" aria-hidden="true">↗</span></a></h3>
+              <p>An IRC server in C++98 that uses I/O multiplexing to serve many clients from a single-threaded,
+                event-driven loop.</p>
+              <ul class="tags"><li>C++98</li><li>Sockets</li><li>poll()</li><li>Event loop</li></ul>
+            </div>
+          </li>
+
+          <li class="card">
+            <div class="card-body">
+              <p class="eyebrow">Graphics · C</p>
+              <h3 class="card-title"><a href="https://github.com/thebeaarr/D3EBUC" target="_blank" rel="noopener">D3EBUC: raycasting engine<span class="arrow" aria-hidden="true">↗</span></a></h3>
+              <p>A 3D raycasting engine written in C with MinilibX as part of the 42 curriculum, inspired by
+                early-90s first-person engines.</p>
+              <ul class="tags"><li>C</li><li>MinilibX</li><li>Raycasting</li></ul>
+            </div>
+          </li>
+        </ol>
+
+        <h3 class="sub-title">Other work</h3>
+        <div class="table-wrap">
+          <table class="archive">
+            <thead>
+              <tr><th scope="col">Project</th><th scope="col" class="hide-sm">Built with</th><th scope="col"><span class="sr-only">Link</span></th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>GuildChat (Go)</strong><span>My own small Discord-like app with a Go backend and JWT auth</span></td><td class="hide-sm">Go · Gin · PostgreSQL</td><td><a href="https://github.com/l4khd4r/GuildChat" target="_blank" rel="noopener" aria-label="GuildChat on GitHub">↗</a></td></tr>
+              <tr><td><strong>mqtt-cli</strong><span>Interactive MQTT client: connect, subscribe, publish with QoS</span></td><td class="hide-sm">Java · Eclipse Paho · Maven</td><td><a href="https://github.com/l4khd4r/mqtt-cli" target="_blank" rel="noopener" aria-label="mqtt-cli on GitHub">↗</a></td></tr>
+              <tr><td><strong>task_api</strong><span>Task manager with a REST API, auth and a React front end</span></td><td class="hide-sm">Express · MongoDB · React</td><td><a href="https://github.com/thebeaarr/task_api" target="_blank" rel="noopener" aria-label="task_api on GitHub">↗</a></td></tr>
+              <tr><td><strong>AMLD Africa 2026 × 1337AI</strong><span>Hackathon: Chrome extension that captures and summarizes text with AI</span></td><td class="hide-sm">Python · FastAPI · SQLite</td><td><a href="https://github.com/thebeaarr/AMLD-AFRICA-2026-x-1337AI" target="_blank" rel="noopener" aria-label="AMLD Africa hackathon on GitHub">↗</a></td></tr>
+              <tr><td><strong>netfilter-firewall</strong><span>Host firewall rules with netfilter</span></td><td class="hide-sm">Shell · netfilter</td><td><a href="https://github.com/thebeaarr/netfilter-firewall" target="_blank" rel="noopener" aria-label="netfilter-firewall on GitHub">↗</a></td></tr>
+                            <tr><td><strong>minishell</strong><span>A Bash-like Unix shell</span></td><td class="hide-sm">C</td><td><a href="https://github.com/thebeaarr/42_MINISHELL" target="_blank" rel="noopener" aria-label="minishell on GitHub">↗</a></td></tr>
+              <tr><td><strong>x86 assembly</strong><span>Learning exercises in x86 assembly</span></td><td class="hide-sm">Assembly</td><td><a href="https://github.com/l4khd4r/x86-assembly-learning" target="_blank" rel="noopener" aria-label="x86 assembly on GitHub">↗</a></td></tr>
+              <tr><td><strong>Blockchain basics</strong><span>Introduction to blockchain and cryptography</span></td><td class="hide-sm">C++</td><td><a href="https://github.com/l4khd4r/BlockChain" target="_blank" rel="noopener" aria-label="Blockchain on GitHub">↗</a></td></tr>
+              <tr><td><strong>Linear regression from scratch</strong><span>Gradient descent in pure Python</span></td><td class="hide-sm">Python</td><td><a href="https://github.com/thebeaarr/linear-regression-from-scratch" target="_blank" rel="noopener" aria-label="Linear regression on GitHub">↗</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="more">
+          See all repositories on
+          <a href="https://github.com/l4khd4r" target="_blank" rel="noopener">@l4khd4r</a> and
+          <a href="https://github.com/thebeaarr" target="_blank" rel="noopener">@thebeaarr</a>.
+        </p>
+      </section>
+
+      <section id="skills" class="section" aria-labelledby="skills-h">
+        <h2 id="skills-h" class="section-title">Skills</h2>
+        <dl class="skills">
+          <div><dt>Languages</dt><dd><ul class="tags"><li>C</li><li>C++</li><li>Go</li><li>Java</li><li>Python</li><li>JavaScript</li><li>Shell</li><li>x86 Assembly</li></ul></dd></div>
+          <div><dt>Networking</dt><dd><ul class="tags"><li>GNS3</li><li>pfSense</li><li>netfilter</li><li>FRRouting</li><li>VXLAN</li><li>BGP EVPN</li><li>OSPF</li><li>Segmentation</li></ul></dd></div>
+          <div><dt>Infrastructure</dt><dd><ul class="tags"><li>Docker</li><li>Docker Compose</li><li>Nginx</li><li>MariaDB</li><li>Redis</li><li>TLS</li><li>Linux</li></ul></dd></div>
+          <div><dt>Backend &amp; web</dt><dd><ul class="tags"><li>Gin</li><li>Express</li><li>FastAPI</li><li>MongoDB</li><li>SQLite</li><li>React</li><li>Vite</li><li>MQTT</li></ul></dd></div>
+          <div><dt>Security</dt><dd><ul class="tags"><li>Firewall design</li><li>Cryptography basics</li><li>Hack The Box</li></ul></dd></div>
+        </dl>
+      </section>
+
+      <section id="education" class="section" aria-labelledby="education-h">
+        <h2 id="education-h" class="section-title">Education</h2>
+        <ol class="timeline">
+          <li>
+            <div class="timeline-head">
+              <h3>1337 · 42 Network</h3>
+              <span class="muted">Software engineering curriculum</span>
+              <span class="period"><time datetime="2024-10">Oct 2024</time> – <time datetime="2026-10">Oct 2026</time></span>
+            </div>
+            <p>Project-based, peer-to-peer program with no lectures or teachers. Coursework spans C and C++
+              systems programming (shell, IRC server, raycasting engine), Unix, networking and containerized infrastructure.</p>
+          </li>
+          <li>
+            <div class="timeline-head">
+              <h3>FSSM · Cadi Ayyad University, Marrakech</h3>
+              <span class="muted">Licence (Bachelor's) in Networks, Systems &amp; Cybersecurity</span>
+              <span class="period"><time datetime="2023-09">Sep 2023</time> – <time datetime="2026-06">Jun 2026</time></span>
+            </div>
+            <p>Undergraduate degree in computer networking, system administration and information security.</p>
+          </li>
+        </ol>
+        <p class="more">Algorithm practice on <a href="https://github.com/thebeaarr/codefoces_sessions" target="_blank" rel="noopener">Codeforces</a> and security practice on <a href="https://github.com/l4khd4r/reactor-htb" target="_blank" rel="noopener">Hack The Box</a>.</p>
+      </section>
+
+      <section id="writing" class="section" aria-labelledby="writing-h">
+        <h2 id="writing-h" class="section-title">Writing</h2>
+        <ul class="posts">
+          <li>
+            <a href="writing/gns3-pfsense-firewall-lab.html">
+              <span class="post-title">pfSense Firewall Lab (GNS3 + Docker): Segmented WAN/DMZ/Admin/Internal</span>
+              <span class="post-meta">Networking · pfSense · GNS3 · Docker</span>
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <section id="contact" class="section contact" aria-labelledby="contact-h">
+        <h2 id="contact-h" class="section-title">Contact</h2>
+        <p class="contact-lead">I'm open to internships and collaboration on networking, infrastructure or backend projects. Email is the best way to reach me.</p>
+        <p class="contact-actions">
+          <a class="btn btn-primary" href="mailto:mohamedlakhdar.sec@gmail.com">mohamedlakhdar.sec@gmail.com</a>
+          <a class="btn" href="https://linkedin.com/in/thebearrrr/" target="_blank" rel="noopener">LinkedIn</a>
+        </p>
+        <p class="muted small">Discord: <span class="mono">thebeaaar</span></p>
+      </section>
+
+      <footer class="footer">
+        <p>© <span id="year">2026</span> Mohamed Lakhdar. Hand-coded in HTML and CSS, hosted on GitHub Pages.</p>
+      </footer>
+    </main>
+  </div>
 </body>
 </html>
