@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BADASS: building a BGP EVPN / VXLAN data center in GNS3 — Mohamed Lakhdar</title>
+  <meta name="description" content="From two Docker images to a small data-center fabric: VXLAN with flood and learn, then BGP EVPN with a route reflector over an OSPF underlay, built with GNS3, Docker and FRRouting." />
+  <meta name="author" content="Mohamed Lakhdar" />
+  <meta name="theme-color" content="#0a0f1c" />
+  <link rel="canonical" href="https://lakhdar.me/writing/badass-bgp-evpn-vxlan.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://lakhdar.me/writing/badass-bgp-evpn-vxlan.html" />
+  <meta property="og:title" content="BADASS: building a BGP EVPN / VXLAN data center in GNS3" />
+  <meta property="og:description" content="VXLAN, flood and learn, then BGP EVPN with a route reflector over OSPF: a hands-on data-center fabric in GNS3 + Docker + FRRouting." />
+  <meta property="og:image" content="https://raw.githubusercontent.com/l4khd4r/badass/main/docs/images/p3-topology.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0f1c'/%3E%3Ctext x='16' y='22' font-family='Arial,sans-serif' font-size='16' font-weight='700' fill='%235eead4' text-anchor='middle'%3EML%3C/text%3E%3C/svg%3E" />
+  <script>
+    (function () {
+      try { var t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/article.css" />
+</head>
+<body>
+  <a class="skip-link" href="#article">Skip to article</a>
+  <div class="article-wrap">
+    <nav class="article-top" aria-label="Breadcrumb">
+      <a class="btn" href="../index.html#writing">← Portfolio</a>
+      <span class="crumb">writing / networking lab</span>
+    </nav>
+
+    <article id="article">
+      <header class="article-head">
+        <p class="eyebrow">Lab write-up · Networking · December 2026</p>
+        <h1>BADASS: building a BGP EVPN / VXLAN data center in GNS3</h1>
+        <p class="subtitle">
+          From two generic Docker images to a small data-center fabric where hosts on different routers
+          share one Ethernet LAN, and BGP tells every switch who lives where.
+        </p>
+        <div class="article-meta">
+          <span>Source: <a href="https://github.com/l4khd4r/badass" target="_blank" rel="noopener">l4khd4r/badass</a></span>
+          <ul class="tags"><li>FRRouting</li><li>VXLAN</li><li>BGP EVPN</li><li>OSPF</li><li>GNS3</li><li>Docker</li></ul>
+        </div>
+      </header>
+
+      <section class="tldr" aria-labelledby="tldr-h">
+        <h2 id="tldr-h">TL;DR</h2>
+        <ul>
+          <li>Built an <strong>Alpine + FRRouting</strong> router image and a BusyBox host image, with no IP configuration baked in.</li>
+          <li>Stretched one LAN across a routed network with <strong>VXLAN</strong> (VNI 10), first with static peers and then with multicast, using <strong>flood and learn</strong>.</li>
+          <li>Replaced flooding with a control plane: <strong>OSPF</strong> underlay, <strong>iBGP + EVPN</strong> with a route reflector, type 3 routes for VTEP discovery and type 2 routes for MACs.</li>
+          <li>Every node is configured by idempotent shell scripts pushed into the GNS3 containers, and every step is verified on the CLI and in Wireshark.</li>
+        </ul>
+      </section>
+
+      <nav class="toc" aria-labelledby="toc-h">
+        <h2 id="toc-h">Contents</h2>
+        <ol>
+          <li><a href="#overview">The project in three parts</a></li>
+          <li><a href="#p1">P1: the building blocks</a></li>
+          <li><a href="#p2">P2: VXLAN and flood and learn</a></li>
+          <li><a href="#p3">P3: the BGP EVPN fabric</a></li>
+          <li><a href="#walk">A ping, from boot to reply</a></li>
+          <li><a href="#verify">Verifying bottom-up</a></li>
+          <li><a href="#tradeoffs">Design trade-offs</a></li>
+          <li><a href="#takeaways">What I took away</a></li>
+        </ol>
+      </nav>
+
+      <div class="prose">
+
+        <!-- ───────────── 1 ───────────── -->
+        <h2 id="overview"><span class="num">01</span>The project in three parts</h2>
+        <p>
+          BADASS (<em>BGP At Doors of Autonomous Systems is Simple</em>) is a network simulation project from
+          the 1337 / 42 curriculum. It isn't an application: the deliverables are Docker images, GNS3 topologies
+          and configuration scripts. What you're really building is an understanding of how modern data-center
+          networks work.
+        </p>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Part</th><th>Question it answers</th><th>Key pieces</th></tr></thead>
+            <tbody>
+              <tr><td>P1</td><td>What is a router or host in this lab, and how is it built?</td><td>Docker, Alpine, FRRouting</td></tr>
+              <tr><td>P2</td><td>How can two hosts share a LAN when routers separate them?</td><td>VXLAN, Linux bridge, flood and learn</td></tr>
+              <tr><td>P3</td><td>How does a data center scale that without flooding or hand-written peers?</td><td>OSPF, iBGP, route reflector, EVPN</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          The workflow keeps three concerns apart. The <strong>images</strong> are generic, the
+          <strong>topology</strong> lives in a <code>.gns3project</code> export, and the <strong>configuration</strong>
+          lives in shell scripts. A <code>deploy.sh</code> per part finds each GNS3 container, copies the node's
+          script in and runs it:
+        </p>
+        <span class="code-label">deploy.sh (core idea)</span>
+        <pre><code>container=$(docker ps --format '{{.Names}}' | grep "^GNS3\.$node\." | head -1)
+docker cp  scripts/$node.sh  "$container":/tmp/$node.sh
+docker exec "$container" sh /tmp/$node.sh "$arg"</code></pre>
+        <p>
+          GNS3 wipes runtime network config when a node restarts, so every script is <strong>idempotent</strong>:
+          it deletes or flushes before it creates, and running it twice is safe.
+        </p>
+
+        <!-- ───────────── 2 ───────────── -->
+        <h2 id="p1"><span class="num">02</span>P1: the building blocks</h2>
+        <p>Two images, reused unchanged by every later part. Neither contains an IP address: the subject requires it, and it forces all configuration into the scripts.</p>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Image</th><th>Base</th><th>Contents</th></tr></thead>
+            <tbody>
+              <tr><td><code>host_mlakhdar:p1</code></td><td>Alpine (BusyBox)</td><td><code>iproute2</code>, <code>iputils</code>, <code>tcpdump</code>, <code>net-tools</code></td></tr>
+              <tr><td><code>router_mlakhdar:p1</code></td><td>Alpine + FRRouting 10</td><td><code>zebra</code>, <code>bgpd</code>, <code>ospfd</code>, <code>isisd</code>, supervised by <code>watchfrr</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Alpine keeps each node at a few megabytes, so a dozen of them start quickly in GNS3. In FRR,
+          <code>zebra</code> is the piece that matters most: the routing protocols compute routes, and zebra
+          installs them into the Linux kernel. <code>watchfrr</code> restarts any daemon that crashes.
+        </p>
+
+        <!-- ───────────── 3 ───────────── -->
+        <h2 id="p2"><span class="num">03</span>P2: VXLAN and flood and learn</h2>
+        <h3>The problem</h3>
+        <p>
+          Two hosts must be on the <strong>same Ethernet LAN</strong> (30.1.1.0/24: same subnet, no gateway, they
+          ARP for each other directly), but each sits behind a different router, and the routers are connected
+          by an <strong>IP network</strong> (10.1.1.0/24). Ethernet frames can't cross an IP router on their own,
+          so we wrap them.
+        </p>
+        <h3>The solution: a switch with a tunnel port</h3>
+        <p>
+          On each router, a Linux bridge <code>br0</code> joins the host-facing port <code>eth1</code> (no IP) and a
+          VXLAN interface <code>vxlan10</code>. The router becomes a switch whose second port is a tunnel to the
+          other router. That makes each router a <strong>VTEP</strong> (VXLAN Tunnel End Point).
+        </p>
+        <span class="code-label">P2 · router-mlakhdar-1 (static mode)</span>
+        <pre><code><span class="c"># underlay address on the link to the other router</span>
+ip addr replace 10.1.1.1/24 dev eth0
+<span class="c"># the tunnel: VNI 10, standard UDP port, BUM traffic goes to the other VTEP</span>
+ip link del vxlan10 2>/dev/null           <span class="c"># idempotent: safe to re-run</span>
+ip link add vxlan10 type vxlan id <span class="k">10</span> local 10.1.1.1 <span class="k">remote 10.1.1.2</span> dstport 4789 dev eth0
+<span class="c"># multicast mode instead: ... id 10 group 239.1.1.1 local 10.1.1.1 dstport 4789 dev eth0</span>
+<span class="c"># bridge the host port and the tunnel together</span>
+ip link add br0 type bridge 2>/dev/null
+ip link set eth1 master br0
+ip link set vxlan10 master br0</code></pre>
+        <p>
+          The two modes differ only in where a VTEP sends <strong>BUM</strong> traffic (broadcast, unknown
+          unicast, multicast), such as the first ARP request:
+        </p>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Mode</th><th><code>vxlan10</code> option</th><th>BUM goes to</th><th>Limitation</th></tr></thead>
+            <tbody>
+              <tr><td>Static</td><td><code>remote 10.1.1.2</code></td><td>one hard-coded peer</td><td>every peer written by hand on every VTEP</td></tr>
+              <tr><td>Multicast</td><td><code>group 239.1.1.1</code></td><td>a group every VTEP joins</td><td>the underlay must run multicast routing</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          In both modes the VTEPs <strong>flood and learn</strong>. The first ARP request is flooded through the
+          tunnel; the receiving VTEP notes "this MAC lives behind 10.1.1.1"; the reply comes back as unicast.
+          After that, every ping goes straight from tunnel to tunnel. Each router keeps two tables, both visible
+          with <code>bridge fdb show</code>: the bridge table (MAC → port) and the VXLAN table (MAC → remote VTEP).
+        </p>
+        <h3>What it looks like on the wire</h3>
+        <pre><code><span class="c">┌──────────── outer, added by the VTEP ─────────────┐┌──────── inner, from host 1 ────────┐</span>
+ Eth R1→R2 │ IP 10.1.1.1→10.1.1.2 │ UDP <span class="k">4789</span> │ VXLAN <span class="k">VNI 10</span> ║ Eth H1→H2 │ IP 30.1.1.1→30.1.1.2 │ ICMP
+    14     │          20          │    8     │       8      ║    14     │          20          │  64
+
+ plain ping frame: 98 bytes      encapsulated: <span class="p">148 bytes</span>  →  <span class="p">50 bytes</span> of overhead</code></pre>
+        <div class="callout">
+          <strong>Proof it's really one LAN</strong>
+          <p>
+            The host's ping replies arrive with <code>ttl=64</code>, Linux's initial value. Every IP router hop
+            decrements the TTL, so an unchanged 64 proves no router touched the inner packet. The routers are
+            acting as switches.
+          </p>
+        </div>
+        <h3>Why that isn't enough</h3>
+        <ul>
+          <li>Every unknown MAC is <strong>flooded</strong> to every VTEP. With a thousand VTEPs, that's a lot of useless traffic.</li>
+          <li>Static mode means listing every peer by hand. Multicast mode means running PIM in the underlay, which many operators avoid.</li>
+          <li>Learning is <strong>reactive</strong>: a VTEP only learns a MAC after traffic has flowed.</li>
+        </ul>
+        <p>P3 replaces all of this with <em>announcements</em> over BGP.</p>
+
+        <!-- ───────────── 4 ───────────── -->
+        <h2 id="p3"><span class="num">04</span>P3: the BGP EVPN fabric</h2>
+        <p>
+          A small data center: one <strong>route reflector</strong> and <strong>three leaves</strong>, each leaf
+          with one host. The three hosts share one LAN (<strong>20.1.1.0/24, VNI 10</strong>) over VXLAN, as in P2,
+          but the VTEPs no longer flood to find each other or learn MACs from traffic. BGP announces both.
+        </p>
+
+        <figure>
+          <div class="diagram">
+            <svg viewBox="0 0 640 330" role="img" aria-labelledby="fabric-title fabric-desc">
+              <title id="fabric-title">P3 fabric topology</title>
+              <desc id="fabric-desc">A route reflector (router 1, loopback 1.1.1.1) connected by /30 links to three leaves (routers 2, 3 and 4, loopbacks 1.1.1.2 to 1.1.1.4). Each leaf has one host, 20.1.1.1 to 20.1.1.3. Each leaf has an iBGP session to the route reflector, and VXLAN tunnels for VNI 10 run between the leaves.</desc>
+              <!-- physical links -->
+              <path class="link" d="M300 66 L110 150 M320 66 L320 150 M340 66 L530 150" />
+              <path class="link" d="M110 196 L110 268 M320 196 L320 268 M530 196 L530 268" />
+              <!-- iBGP sessions -->
+              <path class="bgp" d="M284 66 L92 150 M334 66 L334 150 M356 66 L548 150" />
+              <!-- VXLAN tunnels -->
+              <path class="tunnel" d="M185 180 L245 180 M395 180 L455 180" />
+              <path class="tunnel" d="M110 196 Q320 250 530 196" />
+              <text class="t-link" x="165" y="104" text-anchor="end">10.1.1.0/30</text>
+              <text class="t-link" x="312" y="118" text-anchor="end">10.1.1.4/30</text>
+              <text class="t-link" x="478" y="104">10.1.1.8/30</text>
+              <text class="t-accent" x="215" y="242" text-anchor="middle">VXLAN · VNI 10 · UDP 4789</text>
+              <!-- route reflector -->
+              <rect class="node rr" x="205" y="18" width="230" height="48" rx="8" />
+              <text class="t-name" x="320" y="38" text-anchor="middle">router-1 · route reflector</text>
+              <text class="t-sub" x="320" y="55" text-anchor="middle">lo 1.1.1.1 · AS 1</text>
+              <!-- leaves -->
+              <rect class="node leaf" x="35" y="150" width="150" height="46" rx="8" />
+              <text class="t-name" x="110" y="169" text-anchor="middle">router-2 · leaf</text>
+              <text class="t-sub" x="110" y="186" text-anchor="middle">VTEP lo 1.1.1.2</text>
+              <rect class="node leaf" x="245" y="150" width="150" height="46" rx="8" />
+              <text class="t-name" x="320" y="169" text-anchor="middle">router-3 · leaf</text>
+              <text class="t-sub" x="320" y="186" text-anchor="middle">VTEP lo 1.1.1.3</text>
+              <rect class="node leaf" x="455" y="150" width="150" height="46" rx="8" />
+              <text class="t-name" x="530" y="169" text-anchor="middle">router-4 · leaf</text>
+              <text class="t-sub" x="530" y="186" text-anchor="middle">VTEP lo 1.1.1.4</text>
+              <!-- hosts -->
+              <rect class="node" x="50" y="268" width="120" height="40" rx="8" />
+              <text class="t-name" x="110" y="285" text-anchor="middle">host-1</text>
+              <text class="t-sub" x="110" y="300" text-anchor="middle">20.1.1.1/24</text>
+              <rect class="node" x="260" y="268" width="120" height="40" rx="8" />
+              <text class="t-name" x="320" y="285" text-anchor="middle">host-2</text>
+              <text class="t-sub" x="320" y="300" text-anchor="middle">20.1.1.2/24</text>
+              <rect class="node" x="470" y="268" width="120" height="40" rx="8" />
+              <text class="t-name" x="530" y="285" text-anchor="middle">host-3</text>
+              <text class="t-sub" x="530" y="300" text-anchor="middle">20.1.1.3/24</text>
+            </svg>
+            <div class="legend" aria-hidden="true"><span>physical link (OSPF)</span><span class="lg-bgp">iBGP EVPN session</span><span class="lg-tunnel">VXLAN overlay</span></div>
+          </div>
+          <figcaption>One route reflector, three leaves. The route reflector is not a VTEP, but VXLAN packets still physically cross it as plain IP.</figcaption>
+        </figure>
+
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Layer</th><th>Protocol</th><th>Job</th></tr></thead>
+            <tbody>
+              <tr><td>Underlay</td><td>OSPF, area 0</td><td>make every loopback 1.1.1.x reachable</td></tr>
+              <tr><td>Overlay control plane</td><td>iBGP + EVPN, AS 1</td><td>announce VTEPs (type 3) and MACs (type 2)</td></tr>
+              <tr><td>Overlay data plane</td><td>VXLAN, VNI 10</td><td>carry the hosts' frames between leaves</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout">
+          <strong>One-liner</strong>
+          <p>OSPF makes the loopbacks reachable, BGP tells each leaf who is where, and VXLAN carries the frames. OSPF and BGP decide; VXLAN carries.</p>
+        </div>
+
+        <h3>Underlay: OSPF</h3>
+        <p>
+          In P2 both VTEPs shared one subnet. Here each leaf only shares a /30 with the route reflector, and
+          BGP sessions and VXLAN tunnels run between <strong>loopbacks</strong> (1.1.1.x/32), which sit on no
+          shared link. OSPF advertises every link and loopback so each router can compute a route to all of them.
+          Using loopbacks as identities means a session survives a link failure as long as OSPF can find
+          another path.
+        </p>
+        <span class="code-label">router-4 · show ip route ospf</span>
+        <pre><code><span class="k">O>*</span> 1.1.1.1/32 [110/10] via 10.1.1.9, eth2
+<span class="k">O>*</span> 1.1.1.2/32 [110/20] via 10.1.1.9, eth2
+<span class="k">O>*</span> 1.1.1.3/32 [110/20] via 10.1.1.9, eth2
+<span class="k">O>*</span> 10.1.1.0/30 [110/20] via 10.1.1.9, eth2
+<span class="k">O>*</span> 10.1.1.4/30 [110/20] via 10.1.1.9, eth2</code></pre>
+        <p>
+          <code>O&gt;*</code> means learned by OSPF, selected and installed in the kernel. <code>[110/20]</code> is the
+          administrative distance and the metric (leaf → route reflector → leaf = 10 + 10).
+        </p>
+
+        <h3>Control plane: iBGP with a route reflector</h3>
+        <p>
+          The whole fabric is one autonomous system, AS 1, so every session is iBGP. iBGP has a strict rule:
+          <strong>a route learned from one iBGP peer is never advertised to another</strong> (inside one AS, the
+          AS_PATH can't detect loops). Without help that means a full mesh: n(n−1)/2 sessions, which is
+          4,950 for 100 leaves.
+        </p>
+        <p>
+          A <strong>route reflector</strong> is allowed to break that rule for its clients. Each leaf keeps one
+          session, to the route reflector, which reflects routes to everyone else. It tags them with
+          <code>ORIGINATOR_ID</code> and <code>CLUSTER_LIST</code> to prevent loops, and it doesn't change the
+          <strong>next hop</strong>, so leaves still tunnel directly to each other.
+        </p>
+        <span class="code-label">router-1 · route reflector</span>
+        <pre><code>router bgp 1
+ bgp router-id 1.1.1.1
+ neighbor ibgp peer-group                         <span class="c">! one template for every leaf</span>
+ neighbor ibgp remote-as 1
+ neighbor ibgp update-source lo                   <span class="c">! sessions from the loopback</span>
+ <span class="k">bgp listen range 1.1.1.0/29 peer-group ibgp</span>      <span class="c">! dynamic neighbors: new leaf, no RR change</span>
+ !
+ address-family l2vpn evpn
+  neighbor ibgp activate
+  <span class="k">neighbor ibgp route-reflector-client</span>
+ exit-address-family</code></pre>
+        <span class="code-label">router-2 · leaf</span>
+        <pre><code>router bgp 1
+ bgp router-id 1.1.1.2
+ neighbor 1.1.1.1 remote-as 1
+ neighbor 1.1.1.1 update-source lo
+ !
+ address-family l2vpn evpn
+  neighbor 1.1.1.1 activate
+  <span class="k">advertise-all-vni</span>                              <span class="c">! announce every VNI in a bridge</span>
+ exit-address-family</code></pre>
+        <p>
+          The <code>bgp listen range</code> on the route reflector is a detail I like: any leaf whose loopback falls in
+          1.1.1.0/29 is accepted automatically, so adding a leaf touches only the new leaf.
+        </p>
+
+        <h3>EVPN route types 2 and 3</h3>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Type</th><th>Says</th><th>Replaces in P2</th></tr></thead>
+            <tbody>
+              <tr><td>3 · IMET</td><td>"I'm a VTEP for VNI 10; send me BUM traffic at 1.1.1.2"</td><td><code>remote</code> / <code>group</code></td></tr>
+              <tr><td>2 · MAC/IP</td><td>"MAC 02:42:… is behind me (1.1.1.2), VNI 10"</td><td>flood and learn</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <span class="code-label">router-4 · show bgp l2vpn evpn</span>
+        <pre><code>Route Distinguisher: 1.1.1.2:2
+ *>i <span class="k">[2]:[0]:[48]:[02:42:aa:20:a5:01]</span>          <span class="c">← host-1's MAC, behind leaf 2</span>
+                 1.1.1.2          100      0 i
+                 RT:1:10 ET:8
+ *>i <span class="k">[3]:[0]:[32]:[1.1.1.2]</span>                    <span class="c">← leaf 2 is a VTEP for VNI 10</span>
+                 1.1.1.2          100      0 i
+                 RT:1:10 ET:8
+Route Distinguisher: 1.1.1.3:2
+ *>i [2]:[0]:[48]:[02:42:2d:94:8b:00]
+ *>i [3]:[0]:[32]:[1.1.1.3]
+Route Distinguisher: 1.1.1.4:2
+ *>  [3]:[0]:[32]:[1.1.1.4]                    <span class="c">← locally originated (no "i", weight 32768)</span>
+                 1.1.1.4               32768 i
+
+Displayed <span class="p">5</span> out of <span class="p">5</span> total prefixes</code></pre>
+        <p>
+          <code>RT:1:10</code> is the route target, derived as AS:VNI, and decides which leaves import the route.
+          <code>ET:8</code> marks VXLAN encapsulation. The route distinguisher (<code>1.1.1.2:2</code>) keeps routes
+          unique even if two leaves advertised the same MAC.
+        </p>
+
+        <h3>Data plane: the kernel does the forwarding</h3>
+        <p>
+          bgpd hands received routes to zebra, which writes them into the kernel's forwarding tables. A type 3
+          route becomes a <strong>flood list</strong> entry (BUM is copied to each remote VTEP, called <em>ingress
+          replication</em>, so no multicast is needed in the underlay). A type 2 route becomes a unicast entry
+          marked <code>extern_learn</code>.
+        </p>
+        <span class="code-label">leaf · VTEP setup and resulting FDB</span>
+        <pre><code><span class="c"># no "remote", no "group": peers come from BGP. nolearning: don't learn MACs from traffic</span>
+ip link add vxlan10 type vxlan id 10 local 1.1.1.2 dstport 4789 <span class="k">nolearning</span>
+
+<span class="p">$</span> bridge fdb show dev vxlan10
+00:00:00:00:00:00 dst 1.1.1.3 self permanent      <span class="c">← flood list, from type 3</span>
+00:00:00:00:00:00 dst 1.1.1.4 self permanent
+02:42:2d:94:8b:00 dst 1.1.1.3 self <span class="k">extern_learn</span>    <span class="c">← from type 2</span></code></pre>
+
+        <h3>The demonstration order</h3>
+        <p>The P3 deploy script runs in three steps, each proving something specific:</p>
+        <ol class="steps">
+          <li><strong><code>deploy.sh routers</code></strong>: three type 3 routes appear and no type 2. A VTEP is announced as soon as <code>vxlan10</code> is up in a bridge, even with no host attached.</li>
+          <li><strong><code>deploy.sh hosts-noip</code></strong>: type 2 routes appear <em>before any IP is configured</em>. The hosts' kernels send IPv6 link-local frames as their ports come up, the leaf's bridge learns the source MAC, and BGP announces it. EVPN here is purely Layer 2.</li>
+          <li><strong><code>deploy.sh hosts</code></strong>: hosts get 20.1.1.x/24 and can ping each other. After 300 seconds of silence the MAC ages out and its type 2 route is withdrawn.</li>
+        </ol>
+
+        <figure>
+          <img src="https://raw.githubusercontent.com/l4khd4r/badass/main/docs/images/p3-topology.png" alt="GNS3 canvas showing router-mlakhdar-1 on top connected to routers 2, 3 and 4, each attached to a Docker host" loading="lazy" width="1920" height="1080" />
+          <figcaption>The P3 topology running in GNS3: four FRR router containers and three host containers.</figcaption>
+        </figure>
+
+        <!-- ───────────── 5 ───────────── -->
+        <h2 id="walk"><span class="num">05</span>A ping, from boot to reply</h2>
+        <ol class="steps">
+          <li><strong>OSPF converges.</strong> Hellos to 224.0.0.5, adjacencies reach Full, LSAs are exchanged, SPF runs. Leaf 2 can now reach 1.1.1.3 via the route reflector.</li>
+          <li><strong>BGP comes up.</strong> Each leaf opens TCP 179 from its loopback to 1.1.1.1. The route reflector accepts it because the source is in its listen range, and the session reaches Established.</li>
+          <li><strong>Type 3 routes.</strong> Each leaf announces itself; the route reflector reflects the announcement; zebra adds every other leaf to the local flood list.</li>
+          <li><strong>Type 2 routes.</strong> A host speaks once, its leaf learns the MAC locally and announces it. Every leaf knows every MAC before any ping.</li>
+          <li><strong>The ping.</strong> Host 1's ARP request is still broadcast, so leaf 2 replicates it to leaves 3 and 4. The reply and every echo after it are unicast <code>1.1.1.2 → 1.1.1.3</code>. The route reflector routes the outer packet and never opens it.</li>
+        </ol>
+        <p>
+          In Wireshark on the route reflector ↔ leaf 2 link, OSPF Hellos, BGP updates and VXLAN frames all show up:
+          outer <code>1.1.1.2 → 1.1.1.3</code>, UDP 4789, VNI 10, wrapping <code>20.1.1.1 → 20.1.1.2</code> ICMP,
+          148 bytes per frame as in P2. The host sees replies with <code>ttl=64</code>.
+        </p>
+
+        <!-- ───────────── 6 ───────────── -->
+        <h2 id="verify"><span class="num">06</span>Verifying bottom-up</h2>
+        <p>The most useful habit from this project: debug in the order the layers depend on each other. A BGP problem is very often an OSPF problem.</p>
+        <ul class="pipeline" aria-label="Debug order">
+          <li>links</li><li>OSPF</li><li>loopback ping</li><li>BGP session</li><li>EVPN routes</li><li>kernel FDB</li><li>host ping</li>
+        </ul>
+        <span class="code-label">checklist</span>
+        <pre><code>vtysh -c "show ip ospf neighbor"        <span class="c"># state Full with the RR</span>
+ping -c 2 -I 1.1.1.2 1.1.1.3            <span class="c"># loopback to loopback: the underlay works for VXLAN</span>
+vtysh -c "show bgp summary"             <span class="c"># a number in State/PfxRcd = Established</span>
+vtysh -c "show bgp l2vpn evpn"          <span class="c"># [3] per VTEP, [2] per active host MAC</span>
+vtysh -c "show evpn vni 10"             <span class="c"># remote VTEPs</span>
+bridge fdb show dev vxlan10             <span class="c"># flood list + extern_learn MACs</span>
+ping -c 3 20.1.1.3                      <span class="c"># from host-1</span></code></pre>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Symptom</th><th>Likely cause</th></tr></thead>
+            <tbody>
+              <tr><td>No <code>O</code> routes</td><td>OSPF adjacency not formed: area, duplicate router-id, or the wrong interface name for that leaf</td></tr>
+              <tr><td>BGP stuck in <code>Active</code></td><td>Loopback not reachable yet; check OSPF and <code>update-source lo</code></td></tr>
+              <tr><td>No type 3 route</td><td><code>vxlan10</code> not up or not in <code>br0</code>, or <code>advertise-all-vni</code> missing</td></tr>
+              <tr><td>No type 2 route</td><td>Host has been silent and its MAC aged out of the bridge</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- ───────────── 7 ───────────── -->
+        <h2 id="tradeoffs"><span class="num">07</span>Design trade-offs</h2>
+        <ul>
+          <li><strong>Single route reflector.</strong> It's a single point of failure for the control plane and, in this topology, for the underlay too. A production fabric would run at least two, in a spine layer with several paths per leaf.</li>
+          <li><strong>OSPF underlay, iBGP overlay.</strong> Many large fabrics run eBGP everywhere. Splitting the roles here makes the layering explicit: OSPF for fast, automatic reachability, BGP for carrying EVPN.</li>
+          <li><strong>MAC-only type 2 routes.</strong> No SVI is configured, so ARP is still broadcast. ARP suppression with MAC+IP routes would let leaves answer ARP locally.</li>
+          <li><strong>ECMP-ready encapsulation.</strong> The outer UDP source port is a hash of the inner flow, so with multiple equal-cost paths, flows would spread across them. With one path per leaf here, it doesn't matter yet.</li>
+        </ul>
+
+        <!-- ───────────── 8 ───────────── -->
+        <h2 id="takeaways"><span class="num">08</span>What I took away</h2>
+        <ul>
+          <li>The difference between <strong>control plane and data plane</strong> is concrete: the route reflector carries every route but never decapsulates a single frame.</li>
+          <li>A Layer 2 overlay is "just" Ethernet in UDP; scaling it is all about <strong>who distributes reachability</strong>, and how.</li>
+          <li>Treating configuration as <strong>idempotent scripts</strong> instead of console sessions made the lab reproducible after every GNS3 restart.</li>
+          <li>Reading CLI output field by field (route keys, RDs, RTs, FDB flags) is what turns "it pings" into "I know why it pings."</li>
+        </ul>
+        <p>
+          The repository also has a full knowledge base, with one note per concept, packet walks, a command
+          cheatsheet and a defense Q&amp;A, in
+          <a href="https://github.com/l4khd4r/badass/tree/main/docs" target="_blank" rel="noopener"><code>docs/</code></a>.
+        </p>
+      </div>
+
+      <footer class="article-foot">
+        <p><strong>Mohamed Lakhdar</strong>Networks, systems &amp; security · open to internship / PFE</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="https://github.com/l4khd4r/badass" target="_blank" rel="noopener">View source</a>
+          <a class="btn" href="../index.html#projects">More projects</a>
+        </div>
+      </footer>
+    </article>
+  </div>
+</body>
+</html>
